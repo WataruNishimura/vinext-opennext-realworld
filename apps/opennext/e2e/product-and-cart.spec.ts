@@ -8,20 +8,16 @@ test('a product page shows its cached header instantly and its live stock after'
   const product = page.getByRole('link', { name: 'Wireless Headphones' });
   await product.scrollIntoViewIfNeeded();
 
-  await instant(
-    page,
-    async ({ locked }) => {
-      await product.click();
-      await page.waitForURL('/product/1');
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Wireless Headphones' }),
-      ).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Customer reviews' })).toBeVisible();
-      // Uncached exact stock is never part of the instant UI.
-      if (locked) await expect(page.getByTestId('live-stock')).toHaveCount(0);
-    },
-    { partial: true },
-  );
+  await instant(page, async ({ locked }) => {
+    await product.click();
+    await page.waitForURL('/product/1');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Wireless Headphones' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Customer reviews' })).toBeVisible();
+    // Uncached exact stock is never part of the instant UI.
+    if (locked) await expect(page.getByTestId('live-stock')).toHaveCount(0);
+  });
 
   await expect(page.getByTestId('live-stock')).toHaveText(/\d+ in stock/);
   await expect(

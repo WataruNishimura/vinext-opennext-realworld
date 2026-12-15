@@ -27,20 +27,20 @@ RealWorld コマースデモを **Next.js 16.6 canary**(App Router、Cache Compo
 
 ## 使っている Cache Components の機能と OpenNext での状態
 
-| 機能                                                          | どこで                                                                                           | OpenNext(workerd)での状態                                                                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'use cache'` / `cacheLife` / `cacheTag`                      | `@realworld/core` の全クエリ(カテゴリ、商品、カート、保存、アカウント)                           | 動く(KV インクリメンタルキャッシュ)                                                                                                           |
-| `'use cache: remote'`                                         | 注目商品、カタログのページ、在庫バッジ                                                           | 動く(KV インクリメンタルキャッシュ。OpenNext が `remote` にも同じハンドラーを登録する)                                                        |
-| `'use cache: private'`                                        | セッション(`getSession`)                                                                         | 動く                                                                                                                                          |
-| `updateTag`(Server Functions)                                 | カート追加・数量変更・削除、保存、注目商品の設定、プロフィール、サインイン/アウト                | 動く(D1 タグキャッシュ)。ただし静的シェルには載せない([1](#1-静的シェルの実行時再生成))                                                       |
-| `prefetch()` / `navigation()`                                 | ヘッダーのセッション部分・カート・保存・アカウント(`prefetch`)、レビュー・おすすめ(`navigation`) | 動く                                                                                                                                          |
-| `connection()`                                                | 静的シェルから外したいキャッシュ済みデータ(注目商品、カテゴリ)                                   | 動く(迂回策として使用)                                                                                                                        |
-| `<Link prefetch>` / Partial Prefetching                       | 商品カード、カタログ、カテゴリ、カートなど                                                       | プリフェッチ要求は成功する。`/all` と `/product/[id]` への instant ナビゲーションは不可([2](#2-all-と-productid-への-instant-ナビゲーション)) |
-| `ensureStatic`                                                | `(store)` レイアウト `'shell'`、`(marketing)` レイアウト `'navigation'`                          | 動く                                                                                                                                          |
-| `instant`(セグメント設定)と `@next/playwright` の `instant()` | 各ページ、e2e                                                                                    | `/about`(完全に静的)と `/cart` では動く。`/all` と `/product/[id]` では不可                                                                   |
-| Suspense とスケルトン、`AnimatedSuspense`(View Transitions)   | 各ページ                                                                                         | 動く                                                                                                                                          |
-| `useOptimistic` / `useActionState`                            | カート追加、数量ステッパー、保存、注目商品、プロフィール、サインイン                             | 動く                                                                                                                                          |
-| React Compiler                                                | `reactCompiler: true`                                                                            | 動く(Turbopack ビルド)                                                                                                                        |
+| 機能                                                          | どこで                                                                                           | OpenNext(workerd)での状態                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `'use cache'` / `cacheLife` / `cacheTag`                      | `@realworld/core` の全クエリ(カテゴリ、商品、カート、保存、アカウント)                           | 動く(KV インクリメンタルキャッシュ)                                                                                                              |
+| `'use cache: remote'`                                         | 注目商品、カタログのページ、在庫バッジ                                                           | 動く(KV インクリメンタルキャッシュ。OpenNext が `remote` にも同じハンドラーを登録する)                                                           |
+| `'use cache: private'`                                        | セッション(`getSession`)                                                                         | 動く                                                                                                                                             |
+| `updateTag`(Server Functions)                                 | カート追加・数量変更・削除、保存、注目商品の設定、プロフィール、サインイン/アウト                | 動く(D1 タグキャッシュ)。ただし静的シェルには載せない([1](#1-静的シェルの実行時再生成))                                                          |
+| `prefetch()` / `navigation()`                                 | ヘッダーのセッション部分・カート・保存・アカウント(`prefetch`)、レビュー・おすすめ(`navigation`) | 動く                                                                                                                                             |
+| `connection()`                                                | 静的シェルから外したいキャッシュ済みデータ(注目商品、カテゴリ)                                   | 動く(迂回策として使用)                                                                                                                           |
+| `<Link prefetch>` / Partial Prefetching                       | 商品カード、カタログ、カテゴリ、カートなど                                                       | プリフェッチ要求は 200 を返す。ただし実行時プリフェッチの応答は `next start` より短い([2](#2-instant-のロック中のナビゲーション))                |
+| `ensureStatic`                                                | `(store)` レイアウト `'shell'`、`(marketing)` レイアウト `'navigation'`                          | 動く                                                                                                                                             |
+| `instant`(セグメント設定)と `@next/playwright` の `instant()` | 各ページ、e2e                                                                                    | ページは表示できる。`instant()` のロック中のナビゲーションは、クリックのタイミングによって確定しない([2](#2-instant-のロック中のナビゲーション)) |
+| Suspense とスケルトン、`AnimatedSuspense`(View Transitions)   | 各ページ                                                                                         | 動く                                                                                                                                             |
+| `useOptimistic` / `useActionState`                            | カート追加、数量ステッパー、保存、注目商品、プロフィール、サインイン                             | 動く                                                                                                                                             |
+| React Compiler                                                | `reactCompiler: true`                                                                            | 動く(Turbopack ビルド)                                                                                                                           |
 
 ## Cloudflare リソース
 
@@ -132,7 +132,7 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 E2E_INSTANT=1 E2E_RUNTIME=node pnpm te
 
 workerd の外(`next build` のプリレンダー、`next dev`、`next start`)には Worker の `env` がありません。そのため `lib/database.ts` は、デプロイ先と同じマイグレーションと決定的なシードを入れたメモリ上の Miniflare D1 を使います。モジュールは実行時に組み立てた指定子で読み込むので、Miniflare が Worker のバンドルに入ることはありません。
 
-e2e は 11 件で、カタログ、商品ページ、カート、保存、注目商品のキャッシュ無効化、アカウント、`/about` への instant ナビゲーションを扱います。
+e2e は 11 件で、カタログ、商品ページ、カート、保存、注目商品のキャッシュ無効化、アカウント、`/about` へのナビゲーションを扱います。Worker に対しては `instant()` のロックをかけず、最終的な UI を確認します([2](#2-instant-のロック中のナビゲーション))。
 
 - ローカルの Worker(workerd): 11 件すべて成功(Next.js `16.6.0-canary.18`、`@opennextjs/cloudflare` 1.21.0)
 - 本番(`PLAYWRIGHT_BASE_URL=https://realworld-opennext.wataru-chame-gon.workers.dev pnpm test:e2e`): 2 回連続で 10 件すべて成功(依存を上げる前のデプロイで、当時の 10 件)。本番では testing API がないので `instant()` のロックは外れ、最終的な UI を確認します。
@@ -192,24 +192,27 @@ Next.js も「現在のランタイムの `setTimeout()` 実装では Cache Comp
 
 - 注目商品とカテゴリが静的シェル(HTML)に含まれなくなりました。初回表示ではスケルトンの後にストリーミングされます。
 
-### 2. `/all` と `/product/[id]` への instant ナビゲーション
+### 2. `instant()` のロック中のナビゲーション
 
-**状態: 使えない。e2e ではロックを外して最終状態を確認することで迂回。**
+**状態: 使えない。e2e では Worker に対してだけロックを外し、最終状態を確認することで迂回。**
 
 **現象**
 
-`@next/playwright` の `instant()` の中で `/all` か `/product/[id]` へのリンクをクリックしても、ナビゲーションが確定しません(テストは 30 秒でタイムアウト)。Turbopack ビルドでも webpack ビルドでも同じです。
+`@next/playwright` の `instant()` の中でリンクをクリックしても、ページの表示が落ち着いた後だとナビゲーションが確定しません(テストは 30 秒でタイムアウト)。行き先には関係なく、完全に静的な `/about` でも `/cart` でも起きます。Turbopack ビルドでも webpack ビルドでも、依存を上げる前の版(Next.js `16.5.0-canary.28`、`@opennextjs/cloudflare` 1.20.13)でも同じです。
 
-- 完全に静的な `/about` への instant ナビゲーションは成功します。
-- `/cart` への instant ナビゲーションは、以前の版ではタイムアウトしていましたが、いまの版では成功します。e2e でもロックをかけたまま確認しています。
-- 同じビルドを `next start` で動かすと `/all`、`/product/[id]`、`/cart` のどれも成功するので、OpenNext 固有の問題です。
-- Worker 側のプリフェッチ要求(`RSC`、`Next-Router-Prefetch`)はすべて 200 を返しています。プリフェッチ結果がクライアントで「即時表示に足りる」と判定されていないようです。原因は未特定です。
+- 結果はクリックのタイミングで変わります。ページを開いた直後にクリックすると確定します。表示が落ち着いてから(商品カードが出た 1 秒後、またはロックを取った 1.5 秒後に)クリックすると、`/cart` でも `/about` でも 4 回中 1 回も確定しませんでした。
+- 確定しないときは、クリックしてもブラウザーが要求を 1 つも送らず、URL も変わりません。ロックを外すと、そこで初めて動的な要求が出てナビゲーションが進みます。
+- Worker が返す実行時プリフェッチ(`Next-Router-Prefetch: 2`)の応答は `next start` より短く、RSC の行が欠けています。`/cart` は 1,692 バイト(`next start` は 2,899 バイト)、`/all` は 9,536 バイト(同 36,393 バイト)でした。`/cart` の応答では途中の行が切れていて、「Your cart is empty.」を含む末尾の行がありません。セグメント単位のプリフェッチ(`Next-Router-Prefetch: 1`)は同じ大きさです。
+- 同じビルドを `next start` で動かすと、どのタイミングでクリックしても確定します。OpenNext(workerd)固有の問題です。
+- 原因は特定していません。欠けたプリフェッチ応答がロック中のナビゲーションを止めている、というのは推測です。workerd では Next.js が起動時に「Next.js cannot guarantee that Cache Components will run as expected due to the current runtime's implementation of `setTimeout()`」と警告するので、段階的なレンダリングでタスクの順序が崩れている可能性があります。
+
+`/about` へのテストは以前からロックをかけたまま通っていましたが、クリックが間に合ったときだけでした。CI では `/about` と `/cart` のテストが 1 回ずつ 30 秒でタイムアウトし、再試行で通っています。
 
 **迂回策**
 
-- e2e の `instant()`(`e2e/fixtures.ts`)に `{ partial: true }` を付けたテスト(`/all` と `/product/[id]`)では、OpenNext 上だけロックを外してステップを実行し、最終的な UI を確認します。テストには `not-instant-on-opennext` という注記を付けます。
+- e2e の `instant()`(`e2e/fixtures.ts`)は、OpenNext の Worker に対してはロックをかけずにステップを実行し、最終的な UI だけを確認します。テストには `not-instant-on-opennext` という注記を付けます。
 - ロック中にしか成り立たない確認(例: リアルタイム在庫がまだ表示されていないこと)は、`locked` が `true` のときだけ行います。
-- `next start` に対して流すとき(`E2E_RUNTIME=node`)は、通常どおり instant を検証します。
+- `next start` に対して流すとき(`E2E_RUNTIME=node`)は、ロックをかけて instant を検証します。
 - アプリ側の `instant = true` と `<Link prefetch>` はそのまま使っています。
 
 ### 3. その他の小さな迂回

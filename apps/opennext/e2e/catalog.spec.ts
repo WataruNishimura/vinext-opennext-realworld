@@ -13,16 +13,12 @@ test('a prefetched link into the catalog shows its first page instantly', async 
   const link = page.getByRole('link', { name: 'Browse all products' });
   await link.scrollIntoViewIfNeeded();
 
-  await instant(
-    page,
-    async () => {
-      await link.click();
-      await page.waitForURL('/all');
-      await expect(page.getByRole('heading', { name: 'All products' })).toBeVisible();
-      await expect(page.getByText('28 products')).toBeVisible();
-    },
-    { partial: true },
-  );
+  await instant(page, async () => {
+    await link.click();
+    await page.waitForURL('/all');
+    await expect(page.getByRole('heading', { name: 'All products' })).toBeVisible();
+    await expect(page.getByText('28 products')).toBeVisible();
+  });
 });
 
 test('category, search and pagination keep their state in the URL', async ({ page }) => {
