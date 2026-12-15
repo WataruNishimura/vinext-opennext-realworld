@@ -67,12 +67,8 @@ jobs:
         with:
           playwright: 'true'
 
-      # On Linux, Chromium rasterized the text that opennext streams inside <AnimatedSuspense>
-      # (a <ViewTransition>) with different anti-aliasing while vinext still used a plain
-      # <Suspense> there, so desktop product pages differed by up to ~0.3% with identical layout.
-      # macOS stays under the 0.1% default. Allow 0.5% here; layout regressions still exceed it.
       - name: Build both apps, seed local D1, capture and compare
-        run: pnpm vrt --max-diff 0.005
+        run: pnpm vrt
 
       - uses: actions/upload-artifact@v7
         if: always()
