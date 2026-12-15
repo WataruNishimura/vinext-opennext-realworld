@@ -1,6 +1,6 @@
 # `apps/next`
 
-`apps/vinext` と同じ RealWorld コマースデモを、素の Next.js 16.5 canary（Turbopack）で作り直したものです。Vercel へのデプロイを想定しています。ページ構成、`features/`、`lib/routing.ts`、e2e テストは `apps/vinext` からの移植で、違いは下の「`apps/vinext` との違い」にまとめています。
+`apps/vinext` と同じ RealWorld コマースデモを、素の Next.js 16.6 canary（Turbopack）で作り直したものです。Vercel へのデプロイを想定しています。ページ構成、`features/`、`lib/routing.ts`、e2e テストは `apps/vinext` からの移植で、違いは下の「`apps/vinext` との違い」にまとめています。
 
 **公開 URL:** https://realworld-commerce-next.n13u.dev （Vercel プロジェクト `realworld-commerce-next`）
 
@@ -61,7 +61,7 @@ Vercel プロジェクト `realworld-commerce-next` にデプロイしていま�
 
 | 項目                                  | `apps/vinext`                                              | `apps/next`                                                                                                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 実行環境                              | vinext（Vite）on Cloudflare Workers                        | Next.js 16.5 canary（Turbopack）、Vercel を想定                                                                                                                                             |
+| 実行環境                              | vinext（Vite）on Cloudflare Workers                        | Next.js 16.6 canary（Turbopack）、Vercel を想定                                                                                                                                             |
 | D1 への接続                           | `cloudflare:workers` の `env.DB` バインディング            | D1 REST API（`@realworld/db/d1-http`）。`lib/d1-env.ts` で環境変数を読む。`instrumentation.ts` を追加                                                                                       |
 | 設定ファイル                          | `vite.config.ts`、`cloudflare.config.ts`、`next.config.ts` | `next.config.ts`（`cacheComponents`、`partialPrefetching`、`reactCompiler`、`transpilePackages`）、`postcss.config.mjs`                                                                     |
 | React Compiler                        | `vinext({ react: { compiler: true } })`                    | `reactCompiler: true` と `babel-plugin-react-compiler`                                                                                                                                      |

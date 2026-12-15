@@ -2,15 +2,23 @@
 // a Worker in Miniflare. Tests and local runs of apps without a D1 binding (apps/next) talk to it
 // instead of api.cloudflare.com.
 //
-// Statements go to the same D1 database object that backs the Workers binding: through the
-// binding's own fetcher, the endpoint its prepare(), batch() and raw() use. That keeps parameter
-// handling, batch transactions, meta and error messages identical to D1 in workerd. The fetcher is
-// a workerd implementation detail; the tests in test/d1-http.test.ts fail if it moves.
+// Statements go to the same D1 database object that backs the Workers binding, through the
+// binding's `query()` method (it needs the `d1_binding_jsrpc` compatibility flag, which
+// `createTestDatabase()` sets). `query()` runs a list of statements in one transaction and returns
+// rows as arrays with their column names, plus the same meta and error messages as `prepare()` and
+// `batch()`. That keeps parameter handling, batch transactions, meta and errors identical to D1 in
+// workerd; the tests in test/d1-http.test.ts fail if they drift.
 //
 // Envelope and errors follow https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/raw/:
 // `{ success, errors: [{ code, message }], messages, result: [{ success, results, meta }] }`.
 
 const ROUTE = /^\/client\/v4\/accounts\/([^/]+)\/d1\/database\/([^/]+)\/(query|raw)$/;
+
+/**
+ * `D1Database.query()`: the binding method this Worker uses.
+ * @typedef {{ meta: Record<string, unknown>, data: { columns: string[], rows: unknown[][] } }} D1QueryResult
+ * @typedef {{ query(request: { queries: { sql: string, params?: unknown[] }[] }): Promise<{ results: D1QueryResult[] }> }} D1Query
+ */
 
 /** @param {number} status @param {number} code @param {string} message */
 function failure(status, code, message) {
@@ -43,7 +51,7 @@ function queriesFrom(body) {
 export default {
   /**
    * @param {Request} request
-   * @param {{ DB: { fetcher: Fetcher }, ACCOUNT_ID: string, DATABASE_ID: string, API_TOKEN: string }} env
+   * @param {{ DB: D1Query, ACCOUNT_ID: string, DATABASE_ID: string, API_TOKEN: string }} env
    */
   async fetch(request, env) {
     const match = ROUTE.exec(new URL(request.url).pathname);
@@ -61,28 +69,30 @@ export default {
     const queries = queriesFrom(await request.json().catch(() => null));
     if (!queries) return failure(400, 7400, 'Invalid request body');
 
-    const format = endpoint === 'raw' ? 'ROWS_AND_COLUMNS' : 'ARRAY_OF_OBJECTS';
-    const response = await env.DB.fetcher.fetch(`http://d1/query?resultsFormat=${format}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(queries),
-    });
-    const text = await response.text();
-    /** @type {unknown} */
+    /** @type {D1QueryResult[]} */
     let results;
     try {
-      results = JSON.parse(text);
-    } catch {
-      // The database object answers invalid parameters with a plain-text validation error.
-      return failure(400, 7400, text.split('\n')[0] ?? 'Invalid request body');
+      ({ results } = await env.DB.query({ queries }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      // SQL errors carry D1_ERROR, as the error name or as a message prefix depending on the
+      // compatibility date; anything else is a rejected request (invalid parameters). The REST
+      // API sends the SQLite message alone, and the client adds the `D1_ERROR: ` prefix.
+      const isSqlError =
+        message.startsWith('D1_ERROR: ') || (error instanceof Error && error.name === 'D1_ERROR');
+      return isSqlError
+        ? failure(400, 7500, message.replace(/^D1_ERROR: /, ''))
+        : failure(400, 7400, message.split('\n')[0] ?? 'Invalid request body');
     }
-    if (!Array.isArray(results)) {
-      const message =
-        typeof results === 'object' && results !== null && 'error' in results
-          ? String(results.error)
-          : 'D1 query failed';
-      return failure(400, 7500, message);
-    }
-    return Response.json({ success: true, errors: [], messages: [], result: results });
+    const result = results.map(({ meta, data: { columns, rows } }) => ({
+      success: true,
+      meta,
+      results:
+        endpoint === 'raw'
+          ? { columns, rows }
+          : // Later columns win on duplicate names, as with the binding's object results.
+            rows.map(row => Object.fromEntries(columns.map((name, i) => [name, row[i]]))),
+    }));
+    return Response.json({ success: true, errors: [], messages: [], result });
   },
 };

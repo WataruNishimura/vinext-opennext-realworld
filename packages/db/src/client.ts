@@ -11,8 +11,10 @@ export type Database = DrizzleD1Database<Schema>;
  * The Cloudflare D1 binding, as declared in `cloudflare.config.ts` and read from
  * `getCloudflareContext().env` (OpenNext) or `cloudflare:workers` (vinext).
  * Imported as a module type so the global Workers types never leak into Node code.
+ * It is the binding's public shape, not the `D1Database` class itself: the generated Worker types,
+ * Miniflare and the HTTP adapter each supply the binding from a declaration of their own.
  */
-export type D1Binding = D1Database;
+export type D1Binding = Pick<D1Database, keyof D1Database>;
 
 const instances = new WeakMap<D1Binding, Database>();
 

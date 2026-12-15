@@ -270,7 +270,7 @@ class D1HttpDatabase extends D1HttpSession implements D1Database {
   }
 
   /** Every query already goes to the primary; the constraint or bookmark is ignored. */
-  withSession(): D1DatabaseSession {
+  withSession(): D1HttpSession {
     return new D1HttpSession(this.#client);
   }
 

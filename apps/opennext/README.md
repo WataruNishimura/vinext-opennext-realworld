@@ -1,6 +1,6 @@
 # `apps/opennext`
 
-RealWorld コマースデモを **Next.js 16.5 canary**(App Router、Cache Components、Partial Prefetching、React Compiler)で実装し、[`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare) と Wrangler で Cloudflare Workers にデプロイするアプリです。
+RealWorld コマースデモを **Next.js 16.6 canary**(App Router、Cache Components、Partial Prefetching、React Compiler)で実装し、[`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare) と Wrangler で Cloudflare Workers にデプロイするアプリです。
 
 アプリ側のコードは薄く保っています。データ取得・キャッシュ階層・Server Functions は `@realworld/core`、UI コンポーネントは `@realworld/ui` から使います。このパッケージにあるのは次の 3 つです。
 

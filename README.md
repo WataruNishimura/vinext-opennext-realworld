@@ -2,9 +2,9 @@
 
 One commerce demo, several deployments over one Cloudflare D1 database. The same shared packages are rendered by:
 
-- **`apps/opennext`**: Next.js 16.5 canary on Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare)
+- **`apps/opennext`**: Next.js 16.6 canary on Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare)
 - **`apps/vinext`**: Cloudflare's [vinext](https://github.com/cloudflare/vinext) (the Next.js API surface on Vite)
-- **`apps/next`**: plain Next.js 16.5 canary for Vercel, reading D1 over the D1 REST API
+- **`apps/next`**: plain Next.js 16.6 canary for Vercel, reading D1 over the D1 REST API
 
 The product is modeled on [next16-commerce](https://github.com/aurorascharff/next16-commerce), with the caching ideas of [next16-airline](https://github.com/aurorascharff/next16-airline) (one caching tier per read) and [next16-mail](https://github.com/aurorascharff/next16-mail) (account-scoped cached queries, a private session, heavy bodies kept out of prefetches). It aims to exercise Cache Components as fully as possible: `'use cache'`, `'use cache: private'`, `'use cache: remote'`, `cacheLife`, `cacheTag`, `updateTag` in Server Functions, Partial Prefetching, `ensureStatic`, and the `prefetch()` / `navigation()` render-stage gates.
 
