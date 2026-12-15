@@ -27,20 +27,20 @@ RealWorld コマースデモを **Next.js 16.6 canary**(App Router、Cache Compo
 
 ## 使っている Cache Components の機能と OpenNext での状態
 
-| 機能                                                          | どこで                                                                                           | OpenNext(workerd)での状態                                                                                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `'use cache'` / `cacheLife` / `cacheTag`                      | `@realworld/core` の全クエリ(カテゴリ、商品、カート、保存、アカウント)                           | 動く(KV インクリメンタルキャッシュ)                                                                                                        |
-| `'use cache: remote'`                                         | 注目商品、カタログのページ、在庫バッジ                                                           | 動く(`lib/remote-cache-handler.ts` で KV に接続)                                                                                           |
-| `'use cache: private'`                                        | セッション(`getSession`)                                                                         | 動く                                                                                                                                       |
-| `updateTag`(Server Functions)                                 | カート追加・数量変更・削除、保存、注目商品の設定、プロフィール、サインイン/アウト                | 動く(D1 タグキャッシュ)。ただし静的シェルには載せない([1](#1-静的シェルの実行時再生成))                                                    |
-| `prefetch()` / `navigation()`                                 | ヘッダーのセッション部分・カート・保存・アカウント(`prefetch`)、レビュー・おすすめ(`navigation`) | 動く                                                                                                                                       |
-| `connection()`                                                | 静的シェルから外したいキャッシュ済みデータ(注目商品、カテゴリ)                                   | 動く(迂回策として使用)                                                                                                                     |
-| `<Link prefetch>` / Partial Prefetching                       | 商品カード、カタログ、カテゴリ、カートなど                                                       | プリフェッチ要求は成功する。動的な穴を含むルートへの instant ナビゲーションは不可([2](#2-動的な穴を含むルートへの-instant-ナビゲーション)) |
-| `ensureStatic`                                                | `(store)` レイアウト `'shell'`、`(marketing)` レイアウト `'navigation'`                          | 動く                                                                                                                                       |
-| `instant`(セグメント設定)と `@next/playwright` の `instant()` | 各ページ、e2e                                                                                    | 完全に静的なルート(`/about`)では動く。動的な穴を含むルートでは不可                                                                         |
-| Suspense とスケルトン、`AnimatedSuspense`(View Transitions)   | 各ページ                                                                                         | 動く                                                                                                                                       |
-| `useOptimistic` / `useActionState`                            | カート追加、数量ステッパー、保存、注目商品、プロフィール、サインイン                             | 動く                                                                                                                                       |
-| React Compiler                                                | `reactCompiler: true`                                                                            | 動く(webpack ビルド。[3](#3-turbopack-ビルド))                                                                                             |
+| 機能                                                          | どこで                                                                                           | OpenNext(workerd)での状態                                                                                                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'use cache'` / `cacheLife` / `cacheTag`                      | `@realworld/core` の全クエリ(カテゴリ、商品、カート、保存、アカウント)                           | 動く(KV インクリメンタルキャッシュ)                                                                                                           |
+| `'use cache: remote'`                                         | 注目商品、カタログのページ、在庫バッジ                                                           | 動く(KV インクリメンタルキャッシュ。OpenNext が `remote` にも同じハンドラーを登録する)                                                        |
+| `'use cache: private'`                                        | セッション(`getSession`)                                                                         | 動く                                                                                                                                          |
+| `updateTag`(Server Functions)                                 | カート追加・数量変更・削除、保存、注目商品の設定、プロフィール、サインイン/アウト                | 動く(D1 タグキャッシュ)。ただし静的シェルには載せない([1](#1-静的シェルの実行時再生成))                                                       |
+| `prefetch()` / `navigation()`                                 | ヘッダーのセッション部分・カート・保存・アカウント(`prefetch`)、レビュー・おすすめ(`navigation`) | 動く                                                                                                                                          |
+| `connection()`                                                | 静的シェルから外したいキャッシュ済みデータ(注目商品、カテゴリ)                                   | 動く(迂回策として使用)                                                                                                                        |
+| `<Link prefetch>` / Partial Prefetching                       | 商品カード、カタログ、カテゴリ、カートなど                                                       | プリフェッチ要求は成功する。`/all` と `/product/[id]` への instant ナビゲーションは不可([2](#2-all-と-productid-への-instant-ナビゲーション)) |
+| `ensureStatic`                                                | `(store)` レイアウト `'shell'`、`(marketing)` レイアウト `'navigation'`                          | 動く                                                                                                                                          |
+| `instant`(セグメント設定)と `@next/playwright` の `instant()` | 各ページ、e2e                                                                                    | `/about`(完全に静的)と `/cart` では動く。`/all` と `/product/[id]` では不可                                                                   |
+| Suspense とスケルトン、`AnimatedSuspense`(View Transitions)   | 各ページ                                                                                         | 動く                                                                                                                                          |
+| `useOptimistic` / `useActionState`                            | カート追加、数量ステッパー、保存、注目商品、プロフィール、サインイン                             | 動く                                                                                                                                          |
+| React Compiler                                                | `reactCompiler: true`                                                                            | 動く(Turbopack ビルド)                                                                                                                        |
 
 ## Cloudflare リソース
 
@@ -84,8 +84,7 @@ pnpm deploy      # build:worker → opennextjs-cloudflare deploy
 ```
 
 1. `pnpm build:worker`
-   - `opennextjs-cloudflare build` が `pnpm build`(`next build --webpack`)を実行し、`.open-next/worker.js` と `.open-next/assets` を出力します。
-   - 続けて `scripts/patch-worker.ts` がサーバーバンドルにパッチを当てます([6](#6-モジュール読み込みシグナルのリクエスト間共有))。
+   - `opennextjs-cloudflare build` が `pnpm build`(`next build`、Turbopack)を実行し、`.open-next/worker.js` と `.open-next/assets` を出力します。
 2. `opennextjs-cloudflare deploy`
    - `.open-next/cache` から KV と D1 のタグテーブルを埋めます。
    - その後 `wrangler.jsonc` で `wrangler deploy` を実行します。
@@ -117,13 +116,12 @@ pnpm deploy      # build:worker → opennextjs-cloudflare deploy
 - **Build command と Deploy command を分ける理由**: `pnpm run deploy` は `build:worker` と `opennextjs-cloudflare deploy` をまとめて実行するスクリプトです。Workers Builds は Build command のあとに Deploy command を実行するので、同じコマンドを 2 回実行しないようにそれぞれに割り当てます。pnpm には組み込みの `pnpm deploy` コマンドがあるため、スクリプトは `pnpm run deploy` で呼びます。
 - **Cloudflare の認証情報はデプロイ時だけ必要です。** `build:worker` は資格情報なしで通ります(ビルド時の D1 は `lib/local-context.ts` のメモリ上の Miniflare で、リモートには触れません)。`opennextjs-cloudflare deploy` は Workers Builds が渡す API トークンを使い、`populateCache` で KV と D1(`revalidations` テーブル)に書き込みます。トークンに **Workers KV Storage: Edit** と **D1: Edit** の権限があることを確認してください(自動生成のトークンに足りなければ、権限を足したトークンを選び直します)。
 - **クリーンなチェックアウトで動きます。** Workers Builds は毎回新しい環境で依存関係をインストールするので、`apps/opennext/.cloudflare/`(`cf` のビルド出力)が残る心配はありません。ローカルで同じコマンドを試すときは、先に `.cloudflare/` を消してください。
-- Node.js は Workers Builds の既定(24.x)がルートの `engines`(`>=24`)を満たします。pnpm はルートの `packageManager`(`pnpm@12.15.0`)で解決されます。
+- Node.js は Workers Builds の既定(24.x)がルートの `engines`(`>=24`)を満たします。pnpm はルートの `packageManager`(`pnpm@12.29.0`)で解決されます。
 
 ## ローカル開発とテスト
 
 ```bash
 pnpm dev           # next dev。D1 はメモリ上の Miniflare(lib/local-context.ts)
-pnpm test          # Vitest(lib/cross-request-timers.ts、scripts/patch-worker.ts)
 pnpm e2e:prepare   # e2e ビルド(テスト API 有効)→ ローカル D1 のマイグレーションとシード → populateCache local
 pnpm test:e2e      # Playwright。workerd 上の Worker(wrangler dev)に対して実行
 
@@ -134,12 +132,12 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 E2E_INSTANT=1 E2E_RUNTIME=node pnpm te
 
 workerd の外(`next build` のプリレンダー、`next dev`、`next start`)には Worker の `env` がありません。そのため `lib/database.ts` は、デプロイ先と同じマイグレーションと決定的なシードを入れたメモリ上の Miniflare D1 を使います。モジュールは実行時に組み立てた指定子で読み込むので、Miniflare が Worker のバンドルに入ることはありません。
 
-e2e は 10 件で、カタログ、商品ページ、カート、保存、注目商品のキャッシュ無効化、アカウント、`/about` への instant ナビゲーションを扱います。
+e2e は 11 件で、カタログ、商品ページ、カート、保存、注目商品のキャッシュ無効化、アカウント、`/about` への instant ナビゲーションを扱います。
 
-- ローカルの Worker(workerd): 10 件すべて成功
-- 本番(`PLAYWRIGHT_BASE_URL=https://realworld-opennext.wataru-chame-gon.workers.dev pnpm test:e2e`): 2 回連続で 10 件すべて成功。本番では testing API がないので `instant()` のロックは外れ、最終的な UI を確認します。
+- ローカルの Worker(workerd): 11 件すべて成功(Next.js `16.6.0-canary.18`、`@opennextjs/cloudflare` 1.21.0)
+- 本番(`PLAYWRIGHT_BASE_URL=https://realworld-opennext.wataru-chame-gon.workers.dev pnpm test:e2e`): 2 回連続で 10 件すべて成功(依存を上げる前のデプロイで、当時の 10 件)。本番では testing API がないので `instant()` のロックは外れ、最終的な UI を確認します。
 
-本番で確認した内容:
+本番で確認した内容(依存を上げる前のデプロイで確かめたものです。今回は再デプロイしていません):
 
 | 確認                                            | 結果                                                                       |
 | ----------------------------------------------- | -------------------------------------------------------------------------- |
@@ -152,7 +150,9 @@ e2e は 10 件で、カタログ、商品ページ、カート、保存、注目
 
 ## OpenNext で使えなかったこと
 
-確認した組み合わせ: Next.js `16.5.0-canary.28`、`@opennextjs/cloudflare` 1.20.13(`@opennextjs/aws` 4.1.12)、Wrangler 4.153.0。1〜7 はローカルの workerd(`wrangler dev`)で再現しています。8 は本番で観測しました。比較には同じビルドを `next start`(Node)で動かしました。
+確認した組み合わせは、Next.js `16.6.0-canary.18`、`@opennextjs/cloudflare` 1.21.0(`@opennextjs/aws` 4.3.0)、Wrangler 4.173.1 です(2026-12-15 に確認)。1〜3 はローカルの workerd(`wrangler dev`)で、この組み合わせのまま確かめ直しました。4 は本番でしか起きないので、以前のデプロイ(Next.js `16.5.0-canary.28`、`@opennextjs/cloudflare` 1.20.13)で観測した内容をそのまま載せています。比較には同じビルドを `next start`(Node)で動かしました。
+
+以前の版で必要だった迂回策のうち、要らなくなったものは [迂回が要らなくなったもの](#迂回が要らなくなったもの) にまとめています。
 
 ### 1. 静的シェルの実行時再生成
 
@@ -192,89 +192,30 @@ Next.js も「現在のランタイムの `setTimeout()` 実装では Cache Comp
 
 - 注目商品とカテゴリが静的シェル(HTML)に含まれなくなりました。初回表示ではスケルトンの後にストリーミングされます。
 
-### 2. 動的な穴を含むルートへの instant ナビゲーション
+### 2. `/all` と `/product/[id]` への instant ナビゲーション
 
 **状態: 使えない。e2e ではロックを外して最終状態を確認することで迂回。**
 
 **現象**
 
-`@next/playwright` の `instant()` の中で、動的な穴を含むルートへのリンクをクリックしても、ナビゲーションが確定しません(テストは 30 秒でタイムアウト)。対象は `/all`、`/product/[id]`、`/cart` です。
+`@next/playwright` の `instant()` の中で `/all` か `/product/[id]` へのリンクをクリックしても、ナビゲーションが確定しません(テストは 30 秒でタイムアウト)。Turbopack ビルドでも webpack ビルドでも同じです。
 
 - 完全に静的な `/about` への instant ナビゲーションは成功します。
-- 同じビルドを `next start` で動かすと `/all` への instant ナビゲーションは成功するので、OpenNext 固有の問題です。
+- `/cart` への instant ナビゲーションは、以前の版ではタイムアウトしていましたが、いまの版では成功します。e2e でもロックをかけたまま確認しています。
+- 同じビルドを `next start` で動かすと `/all`、`/product/[id]`、`/cart` のどれも成功するので、OpenNext 固有の問題です。
 - Worker 側のプリフェッチ要求(`RSC`、`Next-Router-Prefetch`)はすべて 200 を返しています。プリフェッチ結果がクライアントで「即時表示に足りる」と判定されていないようです。原因は未特定です。
 
 **迂回策**
 
-- e2e の `instant()`(`e2e/fixtures.ts`)に `{ partial: true }` を付けたルートでは、OpenNext 上だけロックを外してステップを実行し、最終的な UI を確認します。テストには `not-instant-on-opennext` という注記を付けます。
+- e2e の `instant()`(`e2e/fixtures.ts`)に `{ partial: true }` を付けたテスト(`/all` と `/product/[id]`)では、OpenNext 上だけロックを外してステップを実行し、最終的な UI を確認します。テストには `not-instant-on-opennext` という注記を付けます。
 - ロック中にしか成り立たない確認(例: リアルタイム在庫がまだ表示されていないこと)は、`locked` が `true` のときだけ行います。
 - `next start` に対して流すとき(`E2E_RUNTIME=node`)は、通常どおり instant を検証します。
 - アプリ側の `instant = true` と `<Link prefetch>` はそのまま使っています。
 
-### 3. Turbopack ビルド
-
-**状態: 使えない。webpack でビルドすることで迂回。**
-
-**現象**
-
-Next 16.5 の Turbopack ランタイムには、トップレベルの `function requireChunk(chunkPath, sourceModuleId)` があります。OpenNext は `require(resolved)` を `requireChunk(chunkPath)` に書き換えたうえで、同名のトップレベル関数 `function requireChunk(chunkPath)` を追加します。後から宣言された OpenNext 側が巻き上げで勝つため、`loadChunkAsync` がチャンクの生の exports を返してしまいます。その結果、次のエラーが出ます。
-
-- `TypeError: a3.then is not a function`(クライアントコンポーネントの SSR)
-- `Module … was instantiated … but the module factory is not available`
-
-**迂回策**
-
-- `build` スクリプトを `next build --webpack` にしました。
-- 本来は OpenNext 側でヘルパー名を変えるべき不具合です。
-
-### 4. `'use cache: remote'` の永続化
-
-**状態: そのままでは使えない。KV ハンドラーを remote に登録することで迂回。**
-
-**現象**
-
-- OpenNext は KV を使う composable cache を `cacheHandlers.default` にしか登録せず、実行時に `next.config.ts` の `cacheHandlers` を上書きします。
-- そのため `remote` は Next 組み込みのメモリハンドラーにフォールバックします。OpenNext はこれを `cacheMaxMemorySize: 0` で無効にしているので、remote のエントリは一切保存されません。
-
-**迂回策**
-
-- `instrumentation.ts` から、Next.js がキャッシュハンドラー初期化時に読むプラットフォーム用シンボルを使い、同じ KV ハンドラーを `RemoteCache` として登録します(`lib/remote-cache-handler.ts`)。
-- デバッグログで `'use cache: remote'` のキーが `[KVIncrementalCache] get/set` されることを確認しました。
-
-### 5. Resume Data Cache の圧縮
-
-**状態: 使えない。圧縮を無効化することで迂回。**
-
-**現象**
-
-zlib で圧縮された Resume Data Cache が workerd で展開できません(`Failed to parse postponed state { errorName: 'RangeError' … }`)。部分プリレンダーの再開時に、キャッシュ済みの読み取りがすべて捨てられます。
-
-**迂回策**
-
-`experimental.disableResumeDataCacheCompression: true` にしました。
-
-### 6. モジュール読み込みシグナルのリクエスト間共有
-
-**状態: そのままでは使えない。ビルド後パッチで迂回。**
-
-**現象**
-
-Next.js はモジュール読み込みの追跡用に、プロセスで 1 つの `CacheSignal` を持ち、すべての描画がそれを購読します。あるリクエストでのモジュール読み込みが、別のリクエストの描画のタイマーを動かしたり Promise を解決したりします。Node では問題になりませんが、workerd では禁止されています。同時リクエスト(プリフェッチ)で次のエラーが出て、リクエストがハングします。
-
-- `Cannot perform I/O on behalf of a different request`(`clearImmediate`)
-- `Cannot call this AsyncLocalStorage bound function outside of the request…`
-- `A promise was resolved … from a different request context`
-
-**迂回策**
-
-- `scripts/patch-worker.ts`: ビルド済みバンドル内の `CacheSignal#subscribeToReads` を何もしない関数に置き換えます。呼び出し元はモジュール読み込み追跡だけです。
-- `lib/cross-request-timers.ts`: 共有シグナルが別リクエストのタイマーを解除しようとしたときのエラーだけを無視します。
-- どちらもテストを書いています。本来は Next.js 側でリクエストごとのシグナルにすべき問題です。
-
-### 7. その他の小さな迂回
+### 3. その他の小さな迂回
 
 - **`instrumentation.ts` からの動的 `import()`**
-  - 現象: サーバー起動時に `the module factory is not available` が出ます。
+  - 現象: `register()` の中で `await import()` すると、モジュール自体は読み込まれますが、最初の数リクエストがハングします(`The Workers runtime canceled this request because it detected that your Worker's code had hung`)。その後のリクエストはすべて 500 を返します(`This promise was created by a request that has since ended, so it can never settle`)。以前の版では、サーバー起動時に `the module factory is not available` が出ていました。
   - 迂回策: `instrumentation.ts` では静的 import だけを使います。
 - **ビルド時の `getCloudflareContext()`**
   - 現象: Wrangler の `getPlatformProxy` 経由になるため、ビルドのたびにマイグレーションとシード済みのローカル D1 が必要です。
@@ -282,7 +223,7 @@ Next.js はモジュール読み込みの追跡用に、プロセスで 1 つの
 - **R2 が使えない**
   - 迂回策: インクリメンタルキャッシュは KV を使います(アカウント設定の問題)。
 
-### 8. Server Function 直後の再描画(本番で観測)
+### 4. Server Function 直後の再描画(本番で観測)
 
 **状態: 断続的に古い表示になる。後続のリクエストで確認することで迂回。**
 
@@ -292,13 +233,24 @@ Next.js はモジュール読み込みの追跡用に、プロセスで 1 つの
 - その直後のリクエストも古いことがあり、約 1 秒後からは空のカートになります。
 - 3 回試して 1 回起き、1 回は正しく空になり、1 回はプローブ自体が途中で失敗しました。毎回は起きません。
 - `updateTag` のタグは D1 に書き込まれています。OpenNext の composable cache も `updateTags` で書き込みを `await` しています。
-- ローカルの workerd では再現しませんでした。
+- ローカルの workerd では再現しませんでした(いまの版でも同じです)。本番ではいまの版をまだ確かめていません。
 - デバッグログに出る `'use cache'` の「cross-request invocation leader」(同じアイソレート内での呼び出しの重複排除)が関係している可能性がありますが、原因は特定していません。
 
 **迂回策**
 
 - e2e では、削除後に再読み込みしながら最終的に空になることを確認します(`expect().toPass()`)。
 - e2e は楽観的更新の表示ではなく、Server Function の応答を待ってから次へ進みます(`clickAndWaitForAction`)。待たないと本番ではアクション完了前に移動してしまいます(これはテスト側の問題でした)。
+
+### 迂回が要らなくなったもの
+
+以前の版(Next.js `16.5.0-canary.28`、`@opennextjs/cloudflare` 1.20.13)では、次の 4 つにも迂回策が必要でした。いまの版では迂回策なしで動くので、すべて外しています。確認には e2e(11 件を 3 回ずつ)と、同時 66 件のドキュメント要求を使いました。
+
+| 以前の問題                                                                                                            | 以前の迂回策                                                              | いまの状態                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Turbopack ビルドの Worker が動かない(OpenNext が足す `requireChunk` が、Turbopack ランタイムの同名の関数を上書きする) | `next build --webpack`                                                    | OpenNext がヘルパーの名前を `requireInlinedChunk` に変えた。`build` を `next build`(Turbopack)に変えた                                                       |
+| `'use cache: remote'` のエントリが保存されない(OpenNext が KV のハンドラーを `default` にしか登録しない)              | `lib/remote-cache-handler.ts` で `remote` にも登録                        | OpenNext が `default` と `remote` の両方に登録する。デバッグログで remote のキーが `[KVIncrementalCache] get/set` される                                     |
+| 圧縮された Resume Data Cache を workerd で展開できない(`Failed to parse postponed state`)                             | `experimental.disableResumeDataCacheCompression: true`                    | 圧縮したまま resume できる(エラー 0 件、`Resume Data Cache entry found` がログに出る)。どこで直ったかは確かめていない                                        |
+| モジュール読み込みシグナルがリクエスト間で共有され、同時リクエストがハングする                                        | `scripts/patch-worker.ts`(ビルド後パッチ)と `lib/cross-request-timers.ts` | OpenNext がシグナルをリクエストごとに分けるパッチ(`patchModuleLoadingSignal`)を当てる。同時 66 件がすべて 200 で、ハングも別リクエストの I/O のエラーも 0 件 |
 
 ### `cf` CLI を使わず Wrangler にした理由
 
