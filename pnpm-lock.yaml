@@ -198,9 +198,6 @@ catalogs:
     '@next/playwright':
       specifier: 16.6.0-canary.18
       version: 16.6.0-canary.18
-    '@opennextjs/aws':
-      specifier: 4.3.0
-      version: 4.3.0
     '@opennextjs/cloudflare':
       specifier: ^1.21.0
       version: 1.21.0
@@ -435,9 +432,6 @@ importers:
 
   apps/opennext:
     dependencies:
-      '@opennextjs/aws':
-        specifier: 'catalog:'
-        version: 4.3.0(next@16.6.0-canary.18(@babel/core@7.29.19(supports-color@10.2.2))(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)
       '@opennextjs/cloudflare':
         specifier: 'catalog:'
         version: 1.21.0(next@16.6.0-canary.18(@babel/core@7.29.19(supports-color@10.2.2))(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.173.1(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
@@ -499,9 +493,6 @@ importers:
       typescript-7:
         specifier: 'catalog:'
         version: typescript@7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
         version: 4.173.1(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))

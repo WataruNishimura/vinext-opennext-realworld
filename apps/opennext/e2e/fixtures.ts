@@ -12,9 +12,10 @@ export const exposesTestingApi =
 const onOpenNext = process.env['E2E_RUNTIME'] !== 'node';
 
 /**
- * Assert the instant UI with the testing API. On the OpenNext Worker an instant navigation into a
- * partially prerendered route never commits (it does under `next start`, see README), so for those
- * routes (`partial: true`) the steps run without the lock and only the final UI is asserted.
+ * Assert the instant UI with the testing API. On the OpenNext Worker an instant navigation into
+ * `/all` or `/product/[id]` never commits (it does under `next start`, and into `/cart` and `/about`
+ * on the Worker too, see README), so for those two routes (`partial: true`) the steps run without
+ * the lock and only the final UI is asserted.
  */
 export async function instant(
   page: Page,
@@ -28,7 +29,7 @@ export async function instant(
   if (partial && onOpenNext) {
     test.info().annotations.push({
       type: 'not-instant-on-opennext',
-      description: 'Instant navigation into a partially prerendered route does not commit.',
+      description: 'Instant navigation into /all and /product/[id] does not commit.',
     });
     await steps({ locked: false });
     return;

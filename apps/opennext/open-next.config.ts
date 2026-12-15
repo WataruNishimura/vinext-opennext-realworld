@@ -5,7 +5,7 @@ import d1NextTagCache from '@opennextjs/cloudflare/overrides/tag-cache/d1-next-t
 
 /**
  * - Incremental cache: Workers KV (`NEXT_INC_CACHE_KV`). Holds ISR/static shells and every
- *   `'use cache'` / `'use cache: remote'` entry (instrumentation.ts routes `remote` here too).
+ *   `'use cache'` / `'use cache: remote'` entry (OpenNext registers both handlers).
  *   R2 is the usual choice, but it is not enabled on this account; KV is durable and global.
  * - Tag cache: D1 (`NEXT_TAG_CACHE_D1`, table `revalidations`), so `updateTag` / `revalidateTag`
  *   invalidate entries across every isolate and colo.

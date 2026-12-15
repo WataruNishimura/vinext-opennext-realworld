@@ -11,9 +11,6 @@ const nextConfig: NextConfig = {
   experimental: {
     exposeTestingApiInProductionBuild: exposeTestingApi,
     inlineCss: true,
-    // The zlib-deflated Resume Data Cache fails to inflate on workerd ("Failed to parse postponed
-    // state", RangeError), which drops every cached read when a partial prerender resumes.
-    disableResumeDataCacheCompression: true,
   },
 };
 

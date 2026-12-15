@@ -39,8 +39,6 @@ catalog:
   '@cloudflare/workers-types': ^5.20261210.1
   # OpenNext app
   '@opennextjs/cloudflare': ^1.21.0
-  # Pinned to the version @opennextjs/cloudflare depends on (lib/remote-cache-handler.ts).
-  '@opennextjs/aws': 4.3.0
   wrangler: ^4.173.1
   # Next.js apps (apps/opennext, apps/next): reactCompiler runs through the Babel plugin.
   '@tailwindcss/postcss': ^4.3.5

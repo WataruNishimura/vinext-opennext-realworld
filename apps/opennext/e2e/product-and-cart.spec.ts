@@ -69,15 +69,11 @@ test('adding to the cart updates the badge, and the cart page edits it', async (
 test('an empty cart is ready instantly from the home page', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /^Cart/ }).hover();
-  await instant(
-    page,
-    async () => {
-      await page.getByRole('link', { name: /^Cart/ }).click();
-      await page.waitForURL('/cart');
-      await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible();
-    },
-    { partial: true },
-  );
+  await instant(page, async () => {
+    await page.getByRole('link', { name: /^Cart/ }).click();
+    await page.waitForURL('/cart');
+    await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible();
+  });
   await expect(page.getByText('Your cart is empty.').first()).toBeVisible();
 });
 
