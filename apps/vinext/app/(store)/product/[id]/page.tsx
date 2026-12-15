@@ -1,3 +1,4 @@
+import { AnimatedSuspense } from '@realworld/ui/animated-suspense';
 import { BackLink } from '@realworld/ui/back-link';
 import { ProductPageLayout } from '@realworld/ui/product-page-layout';
 import { StockBadgeSkeleton } from '@realworld/ui/stock-badge';
@@ -24,8 +25,6 @@ import {
 } from '../../../../features/user/components/save-product.tsx';
 import { parseProductId } from '../../../../lib/routing.ts';
 
-// The boundaries are plain Suspense: on vinext a ViewTransition around streamed content (the shared
-// AnimatedSuspense) fails SSR with "Element type is invalid" (see README).
 // Next.js: assert everything above the per-request stock is in the link prefetch, and validate
 // that navigations here are instant. vinext ignores both exports (see README).
 export const ensureStatic = 'prefetch';
@@ -53,11 +52,11 @@ export default function ProductPage({ params }: Props) {
         </BackLink>
       }
       header={
-        <Suspense fallback={<ProductHeaderSkeleton />}>
+        <AnimatedSuspense fallback={<ProductHeaderSkeleton />}>
           {productId.then(id => (
             <ProductHeader productId={id} />
           ))}
-        </Suspense>
+        </AnimatedSuspense>
       }
       stock={
         <>
@@ -88,18 +87,18 @@ export default function ProductPage({ params }: Props) {
         </>
       }
       details={
-        <Suspense fallback={<ProductDetailsSkeleton />}>
+        <AnimatedSuspense fallback={<ProductDetailsSkeleton />}>
           {productId.then(id => (
             <ProductDetails productId={id} />
           ))}
-        </Suspense>
+        </AnimatedSuspense>
       }
       reviews={
-        <Suspense fallback={<ReviewsSkeleton />}>
+        <AnimatedSuspense fallback={<ReviewsSkeleton />}>
           {productId.then(id => (
             <Reviews productId={id} />
           ))}
-        </Suspense>
+        </AnimatedSuspense>
       }
     />
   );

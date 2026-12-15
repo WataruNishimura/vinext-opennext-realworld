@@ -1,4 +1,5 @@
 import { catalogHref, normalizeProductSearch, type ProductSearchInput } from '@realworld/core';
+import { AnimatedSuspense } from '@realworld/ui/animated-suspense';
 import { CatalogLayout, CatalogLayoutSkeleton } from '@realworld/ui/catalog-layout';
 import { ProductGridSkeleton } from '@realworld/ui/product-card';
 import { ProductSearchForm } from '@realworld/ui/product-search-form';
@@ -12,8 +13,6 @@ export const metadata: Metadata = { title: 'All products' };
 
 type Props = { searchParams: Promise<ProductSearchInput> };
 
-// The results boundary is a plain Suspense: on vinext a ViewTransition around streamed content
-// (the shared AnimatedSuspense) fails SSR (see README).
 export default function CatalogPage({ searchParams }: Props) {
   return (
     <>
@@ -34,9 +33,12 @@ export default function CatalogPage({ searchParams }: Props) {
                 </>
               }
             >
-              <Suspense key={catalogHref(search)} fallback={<ProductGridSkeleton withSlot />}>
+              <AnimatedSuspense
+                key={catalogHref(search)}
+                fallback={<ProductGridSkeleton withSlot />}
+              >
                 <ProductList search={search} />
-              </Suspense>
+              </AnimatedSuspense>
             </CatalogLayout>
           );
         })}
