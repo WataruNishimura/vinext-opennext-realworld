@@ -17,7 +17,10 @@ test('an unknown email cannot sign in', async ({ page }) => {
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill('nobody@example.com');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toHaveText('No account found for that email.');
+  // Scoped to the page: vinext, like Next.js, adds its own role="alert" route announcer outside <main>.
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+    'No account found for that email.',
+  );
 });
 
 test('saving a product updates the cached saved list', async ({ page }) => {

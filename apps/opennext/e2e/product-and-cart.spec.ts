@@ -8,20 +8,16 @@ test('a product page shows its cached header instantly and its live stock after'
   const product = page.getByRole('link', { name: 'Wireless Headphones' });
   await product.scrollIntoViewIfNeeded();
 
-  await instant(
-    page,
-    async ({ locked }) => {
-      await product.click();
-      await page.waitForURL('/product/1');
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Wireless Headphones' }),
-      ).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Customer reviews' })).toBeVisible();
-      // Uncached exact stock is never part of the instant UI.
-      if (locked) await expect(page.getByTestId('live-stock')).toHaveCount(0);
-    },
-    { partial: true },
-  );
+  await instant(page, async ({ locked }) => {
+    await product.click();
+    await page.waitForURL('/product/1');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Wireless Headphones' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Customer reviews' })).toBeVisible();
+    // Uncached exact stock is never part of the instant UI.
+    if (locked) await expect(page.getByTestId('live-stock')).toHaveCount(0);
+  });
 
   await expect(page.getByTestId('live-stock')).toHaveText(/\d+ in stock/);
   await expect(
@@ -69,15 +65,11 @@ test('adding to the cart updates the badge, and the cart page edits it', async (
 test('an empty cart is ready instantly from the home page', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /^Cart/ }).hover();
-  await instant(
-    page,
-    async () => {
-      await page.getByRole('link', { name: /^Cart/ }).click();
-      await page.waitForURL('/cart');
-      await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible();
-    },
-    { partial: true },
-  );
+  await instant(page, async () => {
+    await page.getByRole('link', { name: /^Cart/ }).click();
+    await page.waitForURL('/cart');
+    await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible();
+  });
   await expect(page.getByText('Your cart is empty.').first()).toBeVisible();
 });
 

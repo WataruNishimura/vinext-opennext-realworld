@@ -270,6 +270,58 @@ describe('createD1HttpBinding', () => {
     });
   });
 
+  describe('the query endpoint of the emulated API', () => {
+    /** `POST …/query`: the endpoint drizzle-kit and `cf d1` use; the adapter itself uses `/raw`. */
+    async function query(body: unknown): Promise<{ status: number; json: unknown }> {
+      const { baseUrl, accountId, databaseId, apiToken } = testDb.api;
+      const response = await testDb.api.fetch(
+        `${baseUrl}/accounts/${accountId}/d1/database/${databaseId}/query`,
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${apiToken}`, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      return { status: response.status, json: await response.json() };
+    }
+
+    it('returns rows as objects, like the binding', async () => {
+      const sql = 'SELECT id, name FROM categories WHERE id <= ? ORDER BY id';
+      const expected = await binding.prepare(sql).bind(3).all();
+
+      const { status, json } = await query({ sql, params: [3] });
+
+      expect(status).toBe(200);
+      expect(json).toMatchObject({
+        success: true,
+        errors: [],
+        result: [{ success: true, results: expected.results }],
+      });
+    });
+
+    it('keeps the last of two columns with the same name, like the binding', async () => {
+      const sql = 'SELECT 1 AS n, 2 AS n';
+      const expected = await binding.prepare(sql).all();
+
+      const { json } = await query({ sql });
+
+      expect(json).toMatchObject({ result: [{ results: expected.results }] });
+      expect(expected.results).toEqual([{ n: 2 }]);
+    });
+
+    it('answers invalid SQL with code 7500 and the SQLite message', async () => {
+      const expected = await rejection(() => binding.prepare('SELECT * FROM missing_table').all());
+
+      const { status, json } = await query({ sql: 'SELECT * FROM missing_table' });
+
+      expect(status).toBe(400);
+      expect(json).toMatchObject({
+        success: false,
+        errors: [{ code: 7500, message: expected.message.replace(/^D1_ERROR: /, '') }],
+      });
+    });
+  });
+
   describe('over the network', () => {
     it('serves the emulated API on baseUrl for the global fetch', async () => {
       const { fetch: _dispatch, ...api } = testDb.api;

@@ -1,6 +1,6 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Miniflare } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { createDb, type D1Binding, type Database } from './client.ts';
 import type { D1HttpOptions } from './d1-http.ts';
 import { readMigrations } from './migrations.ts';
@@ -37,16 +37,21 @@ const API_TOKEN = 'test-token';
  */
 export async function createTestDatabase(options: TestDatabaseOptions = {}): Promise<TestDatabase> {
   const databaseId = crypto.randomUUID();
-  const miniflare = new Miniflare({
-    modules: true,
-    scriptPath: WORKER,
-    // Module paths are relative to this root, so the worker loads from any working directory.
-    modulesRoot: dirname(WORKER),
-    d1Databases: { DB: databaseId },
-    bindings: { ACCOUNT_ID, DATABASE_ID: databaseId, API_TOKEN },
-    host: options.host ?? '127.0.0.1',
-    port: options.port ?? 0,
-  });
+  // Miniflare 5 takes a new options shape; `convertV4MiniflareOptions` accepts the flat v4 one.
+  const miniflare = new Miniflare(
+    convertV4MiniflareOptions({
+      modules: true,
+      scriptPath: WORKER,
+      // Module paths are relative to this root, so the worker loads from any working directory.
+      modulesRoot: dirname(WORKER),
+      d1Databases: { DB: databaseId },
+      // `D1Database.query()`, which d1-http-api.worker.js serves the REST API with, needs this flag.
+      compatibilityFlags: ['d1_binding_jsrpc'],
+      bindings: { ACCOUNT_ID, DATABASE_ID: databaseId, API_TOKEN },
+      host: options.host ?? '127.0.0.1',
+      port: options.port ?? 0,
+    }),
+  );
 
   // Miniflare ships its own copy of the D1 types; the runtime object is the real binding.
   const binding: D1Binding = await miniflare.getD1Database('DB');

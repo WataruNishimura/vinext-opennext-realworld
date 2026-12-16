@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { Miniflare } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { migrationsDir } from '../src/migrations.ts';
 import { seedStatements } from '../src/seed.ts';
 
@@ -47,12 +47,16 @@ function cf(args: string[]): never {
 }
 
 async function seedLocal(id: string) {
-  const miniflare = new Miniflare({
-    modules: true,
-    script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
-    d1Databases: { DB: id },
-    d1Persist: join(persistTo, 'v3', 'd1'),
-  });
+  // Miniflare 5 takes a new options shape; `convertV4MiniflareOptions` accepts the flat v4 one.
+  const miniflare = new Miniflare(
+    convertV4MiniflareOptions({
+      modules: true,
+      script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
+      d1Databases: { DB: id },
+      // Miniflare keeps each resource under `<this path>/<resource>`, so D1 lands in `v3/d1`.
+      resourcePersistencePath: join(persistTo, 'v3'),
+    }),
+  );
   try {
     const db = await miniflare.getD1Database('DB');
     await db.batch(seedStatements().map(statement => db.prepare(statement)));

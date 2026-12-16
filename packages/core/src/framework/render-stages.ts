@@ -1,5 +1,5 @@
 /**
- * Render-stage gates for feature components (Next.js 16.5 canary).
+ * Render-stage gates for feature components (Next.js 16.6 canary).
  *
  * - `await prefetch()` keeps what follows out of the shared App Shell; a `<Link prefetch>` or the
  *   navigation renders it.

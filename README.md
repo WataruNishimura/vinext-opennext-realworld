@@ -2,9 +2,9 @@
 
 One commerce demo, several deployments over one Cloudflare D1 database. The same shared packages are rendered by:
 
-- **`apps/opennext`**: Next.js 16.5 canary on Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare)
+- **`apps/opennext`**: Next.js 16.6 canary on Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare)
 - **`apps/vinext`**: Cloudflare's [vinext](https://github.com/cloudflare/vinext) (the Next.js API surface on Vite)
-- **`apps/next`**: plain Next.js 16.5 canary for Vercel, reading D1 over the D1 REST API
+- **`apps/next`**: plain Next.js 16.6 canary for Vercel, reading D1 over the D1 REST API
 
 The product is modeled on [next16-commerce](https://github.com/aurorascharff/next16-commerce), with the caching ideas of [next16-airline](https://github.com/aurorascharff/next16-airline) (one caching tier per read) and [next16-mail](https://github.com/aurorascharff/next16-mail) (account-scoped cached queries, a private session, heavy bodies kept out of prefetches). It aims to exercise Cache Components as fully as possible: `'use cache'`, `'use cache: private'`, `'use cache: remote'`, `cacheLife`, `cacheTag`, `updateTag` in Server Functions, Partial Prefetching, `ensureStatic`, and the `prefetch()` / `navigation()` render-stage gates.
 
@@ -256,7 +256,7 @@ export default defineConfig({
 
 vinext implements `'use cache'` (including the `remote` and `private` variants), `cacheLife`, `cacheTag`, `updateTag`, `cookies()` and `next/link`. It does not implement Partial Prefetching render stages yet, so `prefetch()` and `navigation()` resolve immediately there; the reads behind them stay cached. See [`apps/vinext/README.md`](apps/vinext/README.md) for the feature-by-feature results on Workers.
 
-**2026-10-28 時点で vinext（1.3.1）では使えなかった機能**（詳細は [`apps/vinext/README.md`](apps/vinext/README.md)）:
+**2026-12-15 時点で vinext（1.4.8）では使えなかった機能**（詳細は [`apps/vinext/README.md`](apps/vinext/README.md)）:
 
 - 静的シェル / Partial Prerendering: Cookie を読むページは毎リクエスト丸ごと描画される
 - Partial Prefetching: リンクはローディングシェルしか先読みしない
@@ -264,7 +264,6 @@ vinext implements `'use cache'` (including the `remote` and `private` variants),
 - `ensureStatic` と `instant` のセグメント設定: 何も言わずに無視される
 - `@next/playwright` の `instant()`: 遷移を止める仕組みがない
 - ブラウザ側の `'use cache: private'`: リクエスト単位のキャッシュのみ
-- ストリーミング中の内容を包む `<ViewTransition>`: SSR エラーになるため、その箇所は通常の `<Suspense>` を使っている
 
 ## Continuous deployment
 
